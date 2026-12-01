@@ -4,6 +4,7 @@ A tracing and colouring game for a 4-year-old, made for a tablet with a pen (tes
 
 - **Trace**: lines and shapes, A to Z, and 0 to 9. Follow the dotted path from the green dot. Stars, confetti and English voice prompts.
 - **Colour**: 10 original pictures. Tap to fill, or paint with the brush. 16 colours, undo, start over. Colouring is saved in the browser.
+- **My Pictures**: upload any colouring page or a photo of a printed one. It is turned into clean line art (with sliders for how many lines and line thickness), then she can colour it or trace over faint lines. Pictures are stored in the browser on that tablet.
 - Palm rejection: while the S Pen is touching or hovering, palm touches are ignored.
 
 ## Run with Docker (port 7000)

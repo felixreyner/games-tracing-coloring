@@ -123,6 +123,29 @@ button:focus-visible{outline:4px solid var(--grape);outline-offset:3px}
   .tool{width:auto;min-width:84px;padding:0 14px;height:70px}
 }
 @media (max-width:620px){.palette{grid-template-columns:repeat(8,minmax(0,40px))}.swatch{width:40px;height:40px}.tool{min-width:64px;height:60px;font-size:14px}.tool svg{width:28px;height:28px}}
+
+/* My Pictures */
+.paper.tracing #cLines{opacity:.3}
+.mitem{cursor:default}
+.mitem img{position:absolute;inset:6%;width:88%;height:70%;object-fit:contain}
+.mbtns{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:8px}
+.mbtns button{flex:1;height:48px;border-radius:16px;font-family:var(--display);font-weight:800;font-size:18px;color:#fff;background:var(--berry);box-shadow:0 4px 0 rgba(35,48,94,.15)}
+.mbtns button.tr{background:var(--sea)}
+.del{position:absolute;top:8px;right:8px;min-width:40px;height:40px;padding:0 10px;border-radius:20px;background:#EEF2FB;font-family:var(--display);font-weight:800;font-size:16px;color:var(--muted)}
+.del.sure{background:var(--berry);color:#fff}
+.additem{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:4px dashed #B9C9E8;background:transparent;box-shadow:none;font-family:var(--display);font-weight:800;font-size:22px;color:var(--grape)}
+.additem svg{width:64px;height:64px}
+.addwrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px}
+.apanel{display:flex;flex-direction:column;gap:12px;justify-content:center;touch-action:manipulation;overflow-y:auto}
+.apanel label{font-family:var(--display);font-weight:800;font-size:20px}
+.apanel .hint{margin:0;color:var(--muted);font-size:16px;line-height:1.4}
+.apanel .msg{margin:0;color:var(--berry);font-weight:800}
+.slider-row{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted)}
+.slider-row input{flex:1;min-width:0;accent-color:var(--grape);height:36px}
+.apanel input[type=text]{font:inherit;font-size:20px;padding:12px 16px;border-radius:16px;border:3px solid #D3E6F7;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+.apanel .act{justify-content:center}
+.empty-note{grid-column:1/-1;margin:4px 0 0;color:var(--muted);font-size:17px}
+@media (orientation:portrait){.addwrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}}
 </style>
 
 <section id="home" class="view">
@@ -139,9 +162,9 @@ button:focus-visible{outline:4px solid var(--grape);outline-offset:3px}
       <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12c-22 0-38 15-38 34 0 16 12 22 22 20 6-1 9 3 8 8-2 8 4 14 12 14 22 0 34-18 34-38S72 12 50 12z" fill="#fff"/><circle cx="32" cy="40" r="7" fill="#2F9BFF"/><circle cx="50" cy="28" r="7" fill="#FFC83D"/><circle cx="68" cy="36" r="7" fill="#2DB36C"/><circle cx="72" cy="56" r="7" fill="#7A5CFF"/></svg>
       <span>Colour</span>
     </button>
-    <button class="tile t-mine" disabled aria-label="My Pictures, coming soon">
+    <button class="tile t-mine" id="goMine" aria-label="My Pictures">
       <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="20" width="72" height="60" rx="8" fill="#fff"/><circle cx="36" cy="40" r="8" fill="#FFC83D"/><path d="M20 74 L42 52 L56 64 L66 54 L80 74 Z" fill="#2DB36C"/></svg>
-      <span>My Pictures</span><em>Coming soon</em>
+      <span>My Pictures</span>
     </button>
   </div>
   <button class="pill" id="fullBtn">Full screen</button>
@@ -200,7 +223,7 @@ button:focus-visible{outline:4px solid var(--grape);outline-offset:3px}
 <section id="colour" class="view" hidden>
   <div class="bar">
     <button class="round" id="colourBack" aria-label="Back to the pictures"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="prompt"><span>Colour the</span> <b id="cName">pup</b></div>
+    <div class="prompt"><span id="cLead">Colour the</span> <b id="cName">pup</b></div>
     <button class="round" id="cSay" aria-label="Say it again"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#FFC83D"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
   </div>
   <div class="cwork">
@@ -215,6 +238,37 @@ button:focus-visible{outline:4px solid var(--grape);outline-offset:3px}
       <button class="tool" id="toolUndo"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Undo</button>
       <button class="tool" id="toolClear"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>Start over</button>
       <button class="tool go" id="toolDone"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done!</button>
+    </div>
+  </div>
+</section>
+
+<section id="mine" class="view" hidden>
+  <div class="bar">
+    <button class="round" id="mineBack" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>My Pictures</h2>
+  </div>
+  <div class="grid cgrid" id="mgrid"></div>
+  <input type="file" id="mFile" accept="image/*" hidden>
+</section>
+
+<section id="addpic" class="view" hidden>
+  <div class="bar">
+    <button class="round" id="addBack" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Add a picture</h2>
+  </div>
+  <div class="addwrap">
+    <div class="cstage" id="astage"><div class="paper" id="apaper"><canvas id="aPrev" width="1000" height="1000"></canvas></div></div>
+    <div class="apanel">
+      <p class="hint">Colouring pages work best: black lines on white paper. A photo of a printed page works too. Check that the lines are joined up so Fill stays inside them.</p>
+      <label for="aDetail">How many lines</label>
+      <div class="slider-row"><span>Fewer</span><input type="range" id="aDetail" min="0" max="10" value="5"><span>More</span></div>
+      <label for="aBold">Line thickness</label>
+      <div class="slider-row"><span>Thin</span><input type="range" id="aBold" min="0" max="4" value="1"><span>Thick</span></div>
+      <label for="aName">Name</label>
+      <input type="text" id="aName" maxlength="24" placeholder="For example: puppy" autocomplete="off">
+      <p class="msg" id="aMsg" hidden></p>
+      <button class="act go" id="aSave">Save picture</button>
+      <button class="act" id="aOther">Choose another</button>
     </div>
   </div>
 </section>
@@ -325,7 +379,7 @@ function say(text) {
 
 /* ---------- views ---------- */
 const $ = id => document.getElementById(id);
-function show(id) { for (const v of ['home', 'pick', 'trace', 'cpick', 'colour']) $(v).hidden = v !== id; if (id === 'trace') requestAnimationFrame(resize); }
+function show(id) { for (const v of ['home', 'pick', 'trace', 'cpick', 'colour', 'mine', 'addpic']) $(v).hidden = v !== id; if (id === 'trace') requestAnimationFrame(resize); }
 $('goTrace').onclick = () => { audio(); renderGrid(); show('pick'); say('Pick one to trace!'); };
 $('pickBack').onclick = () => show('home');
 $('traceBack').onclick = () => { renderGrid(); show('pick'); };
@@ -657,7 +711,7 @@ const PICS = [
     for (const [x, y] of [[160, 200], [300, 110], [600, 120]]) { Star(c, x, y, 34, 15); solid(c); }
   } },
 ];
-function drawLines(c, pic) { c.clearRect(0, 0, N, N); c.save(); c.lineWidth = LW; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = INK; pic.draw(c); c.restore(); }
+function drawLines(c, pic) { c.clearRect(0, 0, N, N); if (pic.img) { c.drawImage(pic.img, 0, 0, N, N); return; } c.save(); c.lineWidth = LW; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = INK; pic.draw(c); c.restore(); }
 
 /* saved colouring, per picture (this tablet only) */
 const colKey = id => 'lps-col-' + id;
@@ -704,20 +758,23 @@ function snapshot() { undo.push(pc.getImageData(0, 0, N, N)); if (undo.length > 
 $('toolUndo').onclick = () => { const s = undo.pop(); if (s) pc.putImageData(s, 0, 0); };
 $('toolClear').onclick = () => { snapshot(); pc.clearRect(0, 0, N, N); };
 
-async function openPic(pic) {
-  curPic = pic; undo = []; audio();
-  $('cName').textContent = pic.name;
+let mode = 'colour', backTo = 'cpick', saveId = null;
+const lead = () => mode === 'trace' ? 'Trace the ' : 'Colour the ';
+async function openPic(pic, m = 'colour', from = 'cpick') {
+  curPic = pic; mode = m; backTo = from; saveId = pic.id + (m === 'trace' ? '-trace' : ''); undo = []; audio();
+  $('cLead').textContent = lead().trim(); $('cName').textContent = pic.name;
+  $('paper').classList.toggle('tracing', m === 'trace'); $('toolFill').hidden = m === 'trace'; setTool(m === 'trace' ? 'brush' : 'fill');
   drawLines(lc, pic);
   const d = lc.getImageData(0, 0, N, N).data; wall = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) wall[i] = d[i * 4 + 3] > 70 ? 1 : 0;
   pc.clearRect(0, 0, N, N);
-  const saved = loadCol(pic.id); if (saved) { const im = await loadImg(saved); if (im && curPic === pic) pc.drawImage(im, 0, 0); }
-  show('colour'); sizePaper(); say('Colour the ' + pic.name + '!');
+  const saved = loadCol(saveId); if (saved) { const im = await loadImg(saved); if (im && curPic === pic) pc.drawImage(im, 0, 0); }
+  show('colour'); sizePaper(); say(lead() + pic.name + '!');
 }
-function savePic() { if (curPic) storeCol(curPic.id, pC.toDataURL('image/png')); }
+function savePic() { if (curPic) storeCol(saveId, pC.toDataURL('image/png')); }
 $('cpickBack').onclick = () => show('home');
-$('colourBack').onclick = () => { savePic(); renderCGrid(); show('cpick'); };
-$('cSay').onclick = () => curPic && say('Colour the ' + curPic.name + '!');
+$('colourBack').onclick = () => { savePic(); if (backTo === 'mine') renderMine(); else renderCGrid(); show(backTo); };
+$('cSay').onclick = () => curPic && say(lead() + curPic.name + '!');
 $('toolDone').onclick = () => {
   savePic(); fanfare();
   const w = ['What a beautiful picture!', 'I love your colours!', 'Wow, so pretty!'][Math.floor(Math.random() * 3)];
@@ -771,7 +828,7 @@ function floodFill(x, y, hex) {
 let cActive = null, cType = '', cPenAt = -1e9, cLast = null;
 const toPaper = e => { const r = pC.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
 function brushTo(p) {
-  pc.lineCap = 'round'; pc.lineJoin = 'round'; pc.lineWidth = 34; pc.strokeStyle = paint;
+  pc.lineCap = 'round'; pc.lineJoin = 'round'; pc.lineWidth = mode === 'trace' ? 14 : 34; pc.strokeStyle = paint;
   pc.beginPath(); pc.moveTo(cLast[0], cLast[1]); pc.lineTo(p[0], p[1]); pc.stroke(); cLast = p;
 }
 pC.addEventListener('pointerdown', e => {
@@ -795,6 +852,116 @@ pC.addEventListener('pointerup', cEnd); pC.addEventListener('pointercancel', cEn
 for (const t of ['touchstart', 'touchmove']) $('paper').addEventListener(t, e => e.preventDefault(), { passive: false });
 
 $('goColour').onclick = () => { audio(); renderCGrid(); show('cpick'); say('Pick a picture to colour!'); };
+
+/* ================= My Pictures ================= */
+const MINE_KEY = 'lps-mine';
+let mine = [];
+function readMine() { try { return JSON.parse(localStorage.getItem(MINE_KEY) || '[]') || []; } catch (e) { return []; } }
+function writeMine(list) { try { localStorage.setItem(MINE_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+async function loadMine() {
+  const list = readMine();
+  mine = (await Promise.all(list.map(async m => { const img = await loadImg(m.src); return img ? { id: m.id, name: m.name, src: m.src, img } : null; }))).filter(Boolean);
+}
+async function renderMine() {
+  await loadMine();
+  const gEl = $('mgrid'); gEl.innerHTML = '';
+  const add = document.createElement('button'); add.className = 'item additem';
+  add.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#7A5CFF" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a picture`;
+  add.onclick = () => { $('mFile').value = ''; $('mFile').click(); };
+  gEl.appendChild(add);
+  if (!mine.length) { const p = document.createElement('p'); p.className = 'empty-note'; p.textContent = 'Add a colouring page from the tablet, like one you downloaded or a photo of a printed page.'; gEl.appendChild(p); }
+  for (const pic of mine) {
+    const d = document.createElement('div'); d.className = 'item mitem';
+    d.innerHTML = `<img alt=""><button class="del" aria-label="Delete ${pic.name}">✕</button><div class="mbtns"><button class="co">Colour</button><button class="tr">Trace</button></div>`;
+    d.querySelector('.co').onclick = () => openPic(pic, 'colour', 'mine');
+    d.querySelector('.tr').onclick = () => openPic(pic, 'trace', 'mine');
+    const del = d.querySelector('.del'); let tmr = null;
+    del.onclick = () => {
+      if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Delete?'; tmr = setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; }
+      clearTimeout(tmr); writeMine(readMine().filter(m => m.id !== pic.id));
+      try { localStorage.removeItem(colKey(pic.id)); localStorage.removeItem(colKey(pic.id + '-trace')); } catch (e) {}
+      delete lineCache[pic.id]; renderMine();
+    };
+    gEl.appendChild(d);
+    thumb(pic).then(u => { d.querySelector('img').src = u; });
+  }
+}
+$('goMine').onclick = () => { audio(); renderMine(); show('mine'); };
+$('mineBack').onclick = () => show('home');
+
+/* turn an uploaded picture or photo into clean line art */
+let srcImg = null, lineArt = null;
+function toLineArt(img, detail, bold) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, N, N);
+  // fill the empty margin with a blurred copy of the picture, so the photo's edge doesn't become a line
+  const cs = Math.max(N / img.width, N / img.height); c.filter = 'blur(30px)';
+  c.drawImage(img, (N - img.width * cs) / 2, (N - img.height * cs) / 2, img.width * cs, img.height * cs); c.filter = 'none';
+  const s = Math.min(N / img.width, N / img.height) * 0.94, w = img.width * s, h = img.height * s;
+  c.drawImage(img, (N - w) / 2, (N - h) / 2, w, h);
+  const id = c.getImageData(0, 0, N, N), d = id.data, L = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  const M = N + 1, I = new Float64Array(M * M); // integral image for the local average
+  for (let y = 0; y < N; y++) { let row = 0; for (let x = 0; x < N; x++) { row += L[y * N + x]; I[(y + 1) * M + x + 1] = I[y * M + x + 1] + row; } }
+  const half = 14, k = 0.22 - detail * 0.018, solidCut = 50 + detail * 7;
+  let dark = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) {
+    const y0 = Math.max(0, y - half), y1 = Math.min(N, y + half + 1);
+    for (let x = 0; x < N; x++) {
+      const x0 = Math.max(0, x - half), x1 = Math.min(N, x + half + 1);
+      const mean = (I[y1 * M + x1] - I[y0 * M + x1] - I[y1 * M + x0] + I[y0 * M + x0]) / ((y1 - y0) * (x1 - x0));
+      const v = L[y * N + x]; dark[y * N + x] = (v < mean * (1 - k) && v < 225) || v < solidCut ? 1 : 0;
+    }
+  }
+  const clean = new Uint8Array(N * N); // drop single specks of noise
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const i = y * N + x; if (!dark[i]) continue;
+    const n = dark[i - 1] + dark[i + 1] + dark[i - N] + dark[i + N] + dark[i - N - 1] + dark[i - N + 1] + dark[i + N - 1] + dark[i + N + 1];
+    if (n >= 2) clean[i] = 1;
+  }
+  dark = clean;
+  for (let b = 0; b < bold; b++) { // thicken lines, which also closes small gaps
+    const nx = dark.slice();
+    for (let i = N; i < N * N - N; i++) if (!dark[i] && (dark[i - 1] || dark[i + 1] || dark[i - N] || dark[i + N])) nx[i] = 1;
+    dark = nx;
+  }
+  const out = c.createImageData(N, N), o = out.data, [R, G, B] = hexRGB(INK);
+  for (let i = 0; i < N * N; i++) if (dark[i]) { o[i * 4] = R; o[i * 4 + 1] = G; o[i * 4 + 2] = B; o[i * 4 + 3] = 255; }
+  c.clearRect(0, 0, N, N); c.putImageData(out, 0, 0);
+  return cv;
+}
+const aP = $('aPrev'), apc = aP.getContext('2d');
+let aRaf = 0;
+function updatePreview() {
+  cancelAnimationFrame(aRaf);
+  aRaf = requestAnimationFrame(() => {
+    if (!srcImg) return;
+    lineArt = toLineArt(srcImg, +$('aDetail').value, +$('aBold').value);
+    apc.fillStyle = '#fff'; apc.fillRect(0, 0, N, N); apc.drawImage(lineArt, 0, 0);
+  });
+}
+function sizeAPaper() { const r = $('astage').getBoundingClientRect(); if (!r.width) return; const s = Math.floor(Math.min(r.width, r.height)); $('apaper').style.width = $('apaper').style.height = s + 'px'; }
+new ResizeObserver(() => { if (!$('addpic').hidden) sizeAPaper(); }).observe($('astage'));
+const aMsg = t => { $('aMsg').textContent = t || ''; $('aMsg').hidden = !t; };
+$('mFile').addEventListener('change', async () => {
+  const f = $('mFile').files && $('mFile').files[0]; if (!f) return;
+  const url = URL.createObjectURL(f); const img = await loadImg(url);
+  if (!img) { show('mine'); return; }
+  srcImg = img; aMsg('');
+  $('aName').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 24);
+  show('addpic'); sizeAPaper(); updatePreview();
+});
+$('aDetail').addEventListener('input', updatePreview);
+$('aBold').addEventListener('input', updatePreview);
+$('aOther').onclick = () => { $('mFile').value = ''; $('mFile').click(); };
+$('addBack').onclick = () => { srcImg = null; renderMine(); show('mine'); };
+$('aSave').onclick = () => {
+  if (!lineArt) return;
+  const name = ($('aName').value.trim() || 'my picture').toLowerCase();
+  const entry = { id: 'my-' + Date.now(), name, src: lineArt.toDataURL('image/png') };
+  if (!writeMine([...readMine(), entry])) { aMsg('The tablet has no room left for pictures here. Delete a picture first.'); return; }
+  srcImg = null; renderMine(); show('mine');
+};
 
 document.fonts && document.fonts.ready.then(() => { if (!$('trace').hidden) drawGuide(); });
 })();
