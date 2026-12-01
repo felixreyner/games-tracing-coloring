@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Little Pen Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Layout: a one-screen app. Each view fills the tablet screen; every control is a big, round, pen-friendly target. Single bright theme on purpose. */
+:root{
+  --sky:#E4F3FF; --paper:#FFFFFF; --ink:#23305E; --muted:#6B7AA8;
+  --sun:#FFC83D; --berry:#FF5D73; --grass:#2DB36C; --grape:#7A5CFF; --sea:#2F9BFF;
+  --band:#DCE4F7; --band-done:#C8F0D9; --dash:#8C9CC8;
+  --display:"Baloo 2","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%;overscroll-behavior:none}
+[hidden]{display:none!important}
+body{background:var(--sky);color:var(--ink);font-family:var(--body);overflow:hidden;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--grape);outline-offset:3px}
+.view{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Home */
+#home{align-items:center;justify-content:center;gap:clamp(16px,4vh,40px);
+  background:radial-gradient(circle at 12% 88%,#CFEBD9 0 18%,transparent 18.2%),radial-gradient(circle at 92% 10%,#FFE7A6 0 12%,transparent 12.2%),var(--sky)}
+.home-head{text-align:center}
+.home-head h1{font-family:var(--display);font-weight:800;font-size:clamp(40px,7vw,76px);line-height:1;margin:0;letter-spacing:.5px;text-wrap:balance}
+.home-head h1 span{color:var(--berry)}
+.home-head p{margin:.4em 0 0;font-size:clamp(18px,2.6vw,26px);color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2.5vw,28px);width:min(100%,960px)}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  aspect-ratio:1/1.05;max-width:100%;border-radius:36px;padding:16px;color:#fff;
+  box-shadow:0 8px 0 rgba(35,48,94,.18);transition:transform .12s}
+.tile:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(35,48,94,.18)}
+.tile svg{width:58%;height:auto}
+.tile span{font-family:var(--display);font-weight:800;font-size:clamp(24px,3.6vw,40px);line-height:1}
+.tile em{font-style:normal;font-size:clamp(13px,1.6vw,17px);background:rgba(255,255,255,.28);padding:4px 12px;border-radius:99px}
+.t-trace{background:var(--sea)} .t-colour{background:var(--berry)} .t-mine{background:var(--grape)}
+.tile[disabled]{opacity:.55;cursor:default}
+.tile[disabled]:active{transform:none}
+.pill{font-family:var(--display);font-weight:600;font-size:18px;padding:10px 22px;border-radius:99px;background:var(--paper);box-shadow:0 4px 0 rgba(35,48,94,.12)}
+@media (max-width:620px){.tiles{grid-template-columns:1fr;width:min(100%,360px)}.tile{aspect-ratio:auto;flex-direction:row;padding:14px 20px;justify-content:flex-start}.tile svg{width:64px}.tile em{margin-left:auto}}
+
+/* Shared top bar */
+.bar{display:flex;align-items:center;gap:12px;min-height:72px}
+.round{flex:none;width:72px;height:72px;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:0 5px 0 rgba(35,48,94,.14)}
+.round:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(35,48,94,.14)}
+.round svg{width:36px;height:36px}
+.bar h2{font-family:var(--display);font-weight:800;font-size:clamp(28px,4vw,40px);margin:0;flex:1;min-width:0}
+
+/* Picker */
+.tabs{display:flex;gap:10px;flex-wrap:wrap}
+.tab{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.8vw,28px);padding:8px 26px;border-radius:99px;background:var(--paper);color:var(--muted);box-shadow:0 4px 0 rgba(35,48,94,.12)}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.grid{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px;align-content:start;padding:6px 4px 20px}
+.item{position:relative;aspect-ratio:1;border-radius:26px;background:var(--paper);display:grid;place-items:center;box-shadow:0 5px 0 rgba(35,48,94,.12)}
+.item:active{transform:translateY(3px)}
+.item svg.glyph{width:72%;height:72%}
+.item .got{position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:center;gap:2px}
+.item .got svg{width:16px;height:16px}
+
+/* Trace */
+.prompt{flex:1;min-width:0;text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(22px,3.4vw,36px);line-height:1.1}
+.prompt b{color:var(--berry);font-size:1.3em}
+.stage{position:relative;flex:1;min-height:0;background:var(--paper);border-radius:32px;box-shadow:inset 0 0 0 4px #D3E6F7;overflow:hidden}
+.stage,.stage canvas{touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#fx,#guide{pointer-events:none}
+.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.crayons{display:flex;gap:10px;flex-wrap:wrap}
+.crayon{width:52px;height:52px;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.15)}
+.crayon[aria-pressed="true"]{outline:5px solid var(--ink);outline-offset:3px}
+.actions{display:flex;gap:10px}
+.act{display:flex;align-items:center;gap:8px;height:60px;padding:0 22px;border-radius:99px;background:var(--paper);font-family:var(--display);font-weight:800;font-size:22px;box-shadow:0 5px 0 rgba(35,48,94,.14)}
+.act:active{transform:translateY(3px)}
+.act svg{width:28px;height:28px}
+.act.go{background:var(--grass);color:#fff}
+.done{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(255,255,255,.72);backdrop-filter:blur(2px)}
+.done h3{font-family:var(--display);font-weight:800;font-size:clamp(36px,6vw,64px);margin:0;color:var(--grape)}
+.big-stars{display:flex;gap:10px}
+.big-stars svg{width:clamp(60px,10vw,110px);height:auto;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.big-stars svg:nth-child(2){animation-delay:.18s}.big-stars svg:nth-child(3){animation-delay:.36s}
+.done .actions .act{height:72px;font-size:26px;padding:0 30px}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+@media (prefers-reduced-motion:reduce){.big-stars svg{animation:none}}
+@media (max-width:620px){.round{width:56px;height:56px}.act{height:52px;padding:0 16px;font-size:18px}.crayon{width:42px;height:42px}}
+
+/* Colour */
+.cgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.cgrid .item img{width:88%;height:88%;object-fit:contain;border-radius:18px}
+.cgrid .item .name{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-family:var(--display);font-weight:800;font-size:18px;color:var(--ink);background:rgba(255,255,255,.85)}
+.cwork{flex:1;min-height:0;display:grid;gap:14px;grid-template-columns:auto minmax(0,1fr) auto}
+.palette{display:grid;grid-template-columns:repeat(2,52px);gap:10px;align-content:center}
+.swatch{width:52px;height:52px;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),0 0 0 2px rgba(35,48,94,.12)}
+.swatch[aria-pressed="true"]{outline:5px solid var(--ink);outline-offset:3px}
+.cstage{position:relative;min-width:0;min-height:0}
+.paper{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:24px;box-shadow:0 0 0 4px #D3E6F7;overflow:hidden;touch-action:none}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cLines,#cFx{pointer-events:none}
+.cfx{position:absolute;inset:0;pointer-events:none}
+.ctools{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:96px;height:84px;border-radius:24px;background:var(--paper);font-family:var(--display);font-weight:800;font-size:17px;box-shadow:0 5px 0 rgba(35,48,94,.14)}
+.tool svg{width:36px;height:36px}
+.tool:active{transform:translateY(3px)}
+.tool[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tool[aria-pressed="true"] svg *{stroke:#fff}
+.tool.go{background:var(--grass);color:#fff}
+.tool.go svg *{stroke:#fff}
+@media (orientation:portrait){
+  .cwork{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+  .palette{grid-template-columns:repeat(8,52px);justify-content:center;order:2}
+  .ctools{flex-direction:row;flex-wrap:wrap;order:3}
+  .tool{width:auto;min-width:84px;padding:0 14px;height:70px}
+}
+@media (max-width:620px){.palette{grid-template-columns:repeat(8,minmax(0,40px))}.swatch{width:40px;height:40px}.tool{min-width:64px;height:60px;font-size:14px}.tool svg{width:28px;height:28px}}
+</style>
+
+<section id="home" class="view">
+  <header class="home-head">
+    <h1>Little Pen <span>Studio</span></h1>
+    <p>What shall we do today?</p>
+  </header>
+  <div class="tiles">
+    <button class="tile t-trace" id="goTrace" aria-label="Trace">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 72 C 28 40, 44 88, 58 56 S 80 34, 88 46" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 12"/><g transform="rotate(40 66 40)"><rect x="58" y="8" width="16" height="52" rx="4" fill="#FFC83D"/><rect x="58" y="8" width="16" height="10" rx="4" fill="#FF8FA0"/><path d="M58 60 L66 76 L74 60 Z" fill="#FFE2B8"/><path d="M63.5 71 L66 76 L68.5 71 Z" fill="#23305E"/></g></svg>
+      <span>Trace</span>
+    </button>
+    <button class="tile t-colour" id="goColour" aria-label="Colour">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12c-22 0-38 15-38 34 0 16 12 22 22 20 6-1 9 3 8 8-2 8 4 14 12 14 22 0 34-18 34-38S72 12 50 12z" fill="#fff"/><circle cx="32" cy="40" r="7" fill="#2F9BFF"/><circle cx="50" cy="28" r="7" fill="#FFC83D"/><circle cx="68" cy="36" r="7" fill="#2DB36C"/><circle cx="72" cy="56" r="7" fill="#7A5CFF"/></svg>
+      <span>Colour</span>
+    </button>
+    <button class="tile t-mine" disabled aria-label="My Pictures, coming soon">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="20" width="72" height="60" rx="8" fill="#fff"/><circle cx="36" cy="40" r="8" fill="#FFC83D"/><path d="M20 74 L42 52 L56 64 L66 54 L80 74 Z" fill="#2DB36C"/></svg>
+      <span>My Pictures</span><em>Coming soon</em>
+    </button>
+  </div>
+  <button class="pill" id="fullBtn">Full screen</button>
+</section>
+
+<section id="pick" class="view" hidden>
+  <div class="bar">
+    <button class="round" id="pickBack" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Pick one to trace</h2>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-cat="shapes" aria-selected="true">Lines &amp; shapes</button>
+    <button class="tab" role="tab" data-cat="letters" aria-selected="false">ABC</button>
+    <button class="tab" role="tab" data-cat="numbers" aria-selected="false">123</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="trace" class="view" hidden>
+  <div class="bar">
+    <button class="round" id="traceBack" aria-label="Back to the list"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="prompt"><span id="promptText">Trace the letter</span> <b id="promptBig">A</b></div>
+    <button class="round" id="sayBtn" aria-label="Say it again"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#FFC83D"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="guide"></canvas>
+    <canvas id="ink"></canvas>
+    <canvas id="fx"></canvas>
+    <div class="done" id="done" hidden>
+      <h3 id="doneText">Great job!</h3>
+      <div class="big-stars" id="bigStars"></div>
+      <div class="actions">
+        <button class="act" id="againBtn">Again</button>
+        <button class="act go" id="nextBtn2">Next <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="crayons" id="crayons"></div>
+    <div class="actions">
+      <button class="act" id="clearBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>Clear</button>
+      <button class="act" id="prevBtn" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="act" id="nextBtn" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section id="cpick" class="view" hidden>
+  <div class="bar">
+    <button class="round" id="cpickBack" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Pick a picture to colour</h2>
+  </div>
+  <div class="grid cgrid" id="cgrid"></div>
+</section>
+
+<section id="colour" class="view" hidden>
+  <div class="bar">
+    <button class="round" id="colourBack" aria-label="Back to the pictures"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="prompt"><span>Colour the</span> <b id="cName">pup</b></div>
+    <button class="round" id="cSay" aria-label="Say it again"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#FFC83D"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+  </div>
+  <div class="cwork">
+    <div class="palette" id="palette"></div>
+    <div class="cstage" id="cstage">
+      <div class="paper" id="paper"><canvas id="cPaint" width="1000" height="1000"></canvas><canvas id="cLines" width="1000" height="1000"></canvas></div>
+      <canvas class="cfx" id="cFx"></canvas>
+    </div>
+    <div class="ctools">
+      <button class="tool" id="toolFill" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11h14"/><path d="M20 15c0 0 2 2.6 2 4a2 2 0 01-4 0c0-1.4 2-4 2-4z" fill="#2F9BFF" stroke="#2F9BFF"/></svg>Fill</button>
+      <button class="tool" id="toolBrush" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12c-2 1-3 3-3 6 3 0 5-1 6-3"/></svg>Brush</button>
+      <button class="tool" id="toolUndo"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Undo</button>
+      <button class="tool" id="toolClear"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>Start over</button>
+      <button class="tool go" id="toolDone"><svg viewBox="0 0 24 24" fill="none" stroke="#23305E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done!</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+/* ---------- shape data: strokes in a 100 x 100 box, drawn in order ---------- */
+const RAD = Math.PI / 180;
+function arc(cx, cy, rx, ry, a0, a1) {
+  const n = Math.max(8, Math.ceil(Math.abs(a1 - a0) / 6)), p = [];
+  for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * RAD; p.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); }
+  return p;
+}
+const cat = (...parts) => parts.flat();
+function wave() { const p = []; for (let x = 10; x <= 90; x += 2) p.push([x, 50 + 16 * Math.sin((x - 10) / 80 * 4 * Math.PI)]); return p; }
+function star() { const p = []; for (let i = 0; i <= 10; i++) { const r = i % 2 ? 17 : 40, a = (-90 + i * 36) * RAD; p.push([50 + r * Math.cos(a), 54 + r * Math.sin(a)]); } return p; }
+function heart() { const p = []; for (let i = 0; i <= 80; i++) { const t = i / 80 * 2 * Math.PI; const x = 16 * Math.sin(t) ** 3, y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); p.push([50 + x * 2.3, 46 + y * 2.3]); } return p; }
+
+const P_BOWL = cat([[25, 10], [52, 10]], arc(52, 30, 20, 20, -90, 90), [[25, 50]]);
+const LETTERS = {
+  A: [[[50, 10], [20, 90]], [[50, 10], [80, 90]], [[33, 62], [67, 62]]],
+  B: [[[25, 10], [25, 90]], P_BOWL, cat([[25, 50], [55, 50]], arc(55, 70, 20, 20, -90, 90), [[25, 90]])],
+  C: [arc(52, 50, 36, 40, -45, -315)],
+  D: [[[25, 10], [25, 90]], cat([[25, 10], [40, 10]], arc(40, 50, 38, 40, -90, 90), [[25, 90]])],
+  E: [[[75, 10], [25, 10], [25, 90], [75, 90]], [[25, 50], [65, 50]]],
+  F: [[[75, 10], [25, 10], [25, 90]], [[25, 50], [65, 50]]],
+  G: [cat(arc(52, 50, 36, 40, -45, -360), [[60, 50]])],
+  H: [[[25, 10], [25, 90]], [[75, 10], [75, 90]], [[25, 50], [75, 50]]],
+  I: [[[50, 10], [50, 90]], [[35, 10], [65, 10]], [[35, 90], [65, 90]]],
+  J: [[[40, 10], [80, 10]], cat([[65, 10], [65, 68]], arc(45, 68, 20, 22, 0, 180))],
+  K: [[[25, 10], [25, 90]], [[75, 10], [25, 56]], [[42, 41], [75, 90]]],
+  L: [[[25, 10], [25, 90], [75, 90]]],
+  M: [[[20, 90], [20, 10], [50, 60], [80, 10], [80, 90]]],
+  N: [[[25, 90], [25, 10], [75, 90], [75, 10]]],
+  O: [arc(50, 50, 34, 40, -90, -450)],
+  P: [[[25, 10], [25, 90]], P_BOWL],
+  Q: [arc(50, 50, 34, 40, -90, -450), [[58, 68], [82, 92]]],
+  R: [[[25, 10], [25, 90]], P_BOWL, [[45, 50], [75, 90]]],
+  S: [cat(arc(50, 30, 24, 20, -20, -270), arc(50, 70, 26, 20, -90, 160))],
+  T: [[[20, 10], [80, 10]], [[50, 10], [50, 90]]],
+  U: [cat([[25, 10], [25, 62]], arc(50, 62, 25, 28, 180, 0), [[75, 10]])],
+  V: [[[20, 10], [50, 90], [80, 10]]],
+  W: [[[14, 10], [32, 90], [50, 36], [68, 90], [86, 10]]],
+  X: [[[25, 10], [75, 90]], [[75, 10], [25, 90]]],
+  Y: [[[25, 10], [50, 50]], [[75, 10], [50, 50], [50, 90]]],
+  Z: [[[25, 10], [75, 10], [25, 90], [75, 90]]],
+};
+const NUMBERS = {
+  0: [arc(50, 50, 28, 40, -90, -450)],
+  1: [[[34, 26], [50, 10], [50, 90]], [[34, 90], [66, 90]]],
+  2: [cat(arc(50, 32, 22, 22, -160, 30), [[25, 90], [75, 90]])],
+  3: [cat(arc(50, 30, 22, 20, -160, 90), arc(50, 70, 24, 20, -90, 160))],
+  4: [[[60, 90], [60, 10], [20, 65], [80, 65]]],
+  5: [cat([[72, 10], [34, 10], [31, 46]], arc(48, 65, 26, 25, -130, 150))],
+  6: [cat([[66, 10], [32, 56]], arc(50, 68, 22, 22, 205, -155))],
+  7: [[[25, 10], [75, 10], [40, 90]]],
+  8: [arc(50, 29, 18, 19, -90, -450), arc(50, 70, 22, 20, -90, 270)],
+  9: [cat(arc(50, 32, 22, 22, 0, -360), [[70, 90]])],
+};
+const SHAPES = [
+  ['line', 'Line', [[[12, 50], [88, 50]]]],
+  ['zigzag', 'Zigzag', [[[10, 62], [26, 36], [42, 64], [58, 36], [74, 64], [90, 38]]]],
+  ['wave', 'Wave', [wave()]],
+  ['circle', 'Circle', [arc(50, 50, 38, 38, -90, 270)]],
+  ['square', 'Square', [[[20, 20], [80, 20], [80, 80], [20, 80], [20, 20]]]],
+  ['triangle', 'Triangle', [[[50, 14], [86, 84], [14, 84], [50, 14]]]],
+  ['diamond', 'Diamond', [[[50, 10], [80, 50], [50, 90], [20, 50], [50, 10]]]],
+  ['heart', 'Heart', [heart()]],
+  ['star', 'Star', [star()]],
+];
+const CATS = {
+  shapes: SHAPES.map(([id, name, strokes]) => ({ id: 's-' + id, big: name, lead: 'Trace the', say: 'the ' + name.toLowerCase(), strokes })),
+  letters: Object.entries(LETTERS).map(([k, strokes]) => ({ id: 'l-' + k, big: k, lead: 'Trace the letter', say: 'the letter ' + k, strokes })),
+  numbers: Object.entries(NUMBERS).map(([k, strokes]) => ({ id: 'n-' + k, big: k, lead: 'Trace the number', say: 'the number ' + k, strokes })),
+};
+
+/* ---------- saved stars (this tablet only) ---------- */
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('lps-stars') || '{}') || {}; } catch (e) { saved = {}; }
+function saveStars(id, n) { if ((saved[id] || 0) >= n) return; saved[id] = n; try { localStorage.setItem('lps-stars', JSON.stringify(saved)); } catch (e) {} }
+
+/* ---------- sound and voice ---------- */
+let actx = null;
+function audio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} return actx; }
+function tone(freq, at, dur, vol = 0.18, type = 'triangle') {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = freq;
+  const t = a.currentTime + at; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const blip = () => { tone(880, 0, 0.18, 0.15); tone(1320, 0.07, 0.2, 0.12); };
+const fanfare = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.35, 0.16));
+let voice = null;
+function pickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+    voice = vs.find(v => /en-US/i.test(v.lang) && /female|samantha|google/i.test(v.name)) || vs.find(v => /en-US/i.test(v.lang)) || vs[0] || null;
+  } catch (e) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+function say(text) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = 0.9; u.pitch = 1.25;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* ---------- views ---------- */
+const $ = id => document.getElementById(id);
+function show(id) { for (const v of ['home', 'pick', 'trace', 'cpick', 'colour']) $(v).hidden = v !== id; if (id === 'trace') requestAnimationFrame(resize); }
+$('goTrace').onclick = () => { audio(); renderGrid(); show('pick'); say('Pick one to trace!'); };
+$('pickBack').onclick = () => show('home');
+$('traceBack').onclick = () => { renderGrid(); show('pick'); };
+$('fullBtn').onclick = () => { const d = document.documentElement; try { (d.requestFullscreen || d.webkitRequestFullscreen).call(d).catch?.(() => {}); } catch (e) {} };
+
+const STAR_SVG = (fill, stroke = 'none') => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+function glyphSVG(strokes) {
+  return `<svg class="glyph" viewBox="-6 -6 112 112" aria-hidden="true">` + strokes.map(s =>
+    `<polyline points="${s.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#23305E" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + `</svg>`;
+}
+let cat_ = 'shapes';
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  cat_ = t.dataset.cat; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t)); renderGrid();
+});
+function renderGrid() {
+  const g = $('grid'); g.innerHTML = '';
+  CATS[cat_].forEach((it, i) => {
+    const b = document.createElement('button'); b.className = 'item'; b.setAttribute('aria-label', it.say);
+    const n = saved[it.id] || 0;
+    b.innerHTML = glyphSVG(it.strokes) + (n ? `<div class="got">${STAR_SVG('#FFC83D').repeat(n)}</div>` : '');
+    b.onclick = () => openItem(cat_, i);
+    g.appendChild(b);
+  });
+}
+
+/* ---------- tracing ---------- */
+const stage = $('stage'), gC = $('guide'), iC = $('ink'), fC = $('fx');
+const g = gC.getContext('2d'), k = iC.getContext('2d'), fx = fC.getContext('2d');
+const CRAYONS = ['#FF5D73', '#2F9BFF', '#2DB36C', '#7A5CFF', '#FF9F1C', '#23305E'];
+let crayon = CRAYONS[0];
+CRAYONS.forEach((c, i) => {
+  const b = document.createElement('button'); b.className = 'crayon'; b.style.background = c; b.setAttribute('aria-label', 'Crayon colour ' + (i + 1));
+  b.setAttribute('aria-pressed', i === 0); b.onclick = () => { crayon = c; document.querySelectorAll('.crayon').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('crayons').appendChild(b);
+});
+
+let W = 0, H = 0, S = 0, OX = 0, OY = 0, DPR = 1;
+let cur = null, curCat = 'shapes', curIdx = 0;
+let checks = [];      // per stroke: [{x,y,hit}]
+let inkPts = [];      // [[x,y,newStroke]] in 100-space, to redraw after resize
+let finished = false, fxRun = 0;
+
+function resample(pts, step = 2.5) {
+  const out = [{ x: pts[0][0], y: pts[0][1], hit: false }];
+  let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; const len = Math.hypot(x1 - x0, y1 - y0);
+    let d = step - carry;
+    while (d <= len) { const t = d / len; out.push({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, hit: false }); d += step; }
+    carry = len - (d - step);
+  }
+  const l = pts[pts.length - 1]; out.push({ x: l[0], y: l[1], hit: false });
+  return out;
+}
+const done = s => s.filter(c => c.hit).length / s.length >= 0.88;
+const toPx = (x, y) => [OX + x / 100 * S, OY + y / 100 * S];
+const toU = (px, py) => [(px - OX) / S * 100, (py - OY) / S * 100];
+
+function openItem(c, i) {
+  curCat = c; curIdx = (i + CATS[c].length) % CATS[c].length; cur = CATS[c][curIdx];
+  checks = cur.strokes.map(s => resample(s)); inkPts = []; finished = false;
+  fxRun++; fx.clearRect(0, 0, W, H);
+  $('promptText').textContent = cur.lead; $('promptBig').textContent = cur.big;
+  $('done').hidden = true;
+  show('trace'); say('Trace ' + cur.say + '!');
+}
+function resize() {
+  const r = stage.getBoundingClientRect(); if (!r.width) return;
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = r.width; H = r.height;
+  for (const c of [gC, iC, fC]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); }
+  S = Math.min(W, H) * 0.86; OX = (W - S) / 2; OY = (H - S) / 2;
+  drawGuide(); redrawInk();
+}
+new ResizeObserver(() => { if (!$('trace').hidden) resize(); }).observe(stage);
+
+function pathOf(pts) { g.beginPath(); pts.forEach((p, i) => { const [x, y] = toPx(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); }
+function pointAt(pts, dist) { // point and direction at a distance along a polyline
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], len = Math.hypot(x1 - x0, y1 - y0);
+    if (acc + len >= dist && len > 0) { const t = (dist - acc) / len; return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, a: Math.atan2(y1 - y0, x1 - x0) }; }
+    acc += len;
+  }
+  const a = pts[pts.length - 2], b = pts[pts.length - 1]; return { x: b[0], y: b[1], a: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+const polyLen = pts => pts.reduce((s, p, i) => i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0);
+function arrowHead(x, y, a, size, color) {
+  const [px, py] = toPx(x, y); g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = color;
+  g.beginPath(); g.moveTo(size, 0); g.lineTo(-size * 0.7, -size * 0.75); g.lineTo(-size * 0.35, 0); g.lineTo(-size * 0.7, size * 0.75); g.closePath(); g.fill(); g.restore();
+}
+function drawGuide() {
+  if (!cur) return;
+  g.clearRect(0, 0, W, H);
+  const u = S / 100; g.lineCap = 'round'; g.lineJoin = 'round';
+  const active = checks.findIndex(s => !done(s));
+  cur.strokes.forEach((s, i) => { pathOf(s); g.lineWidth = 14 * u; g.strokeStyle = done(checks[i]) ? '#C8F0D9' : '#DCE4F7'; g.stroke(); });
+  cur.strokes.forEach((s, i) => { if (done(checks[i])) return; pathOf(s); g.setLineDash([2.4 * u, 2.6 * u]); g.lineWidth = 1.6 * u; g.strokeStyle = '#8C9CC8'; g.stroke(); g.setLineDash([]); });
+  if (active < 0) return;
+  const s = cur.strokes[active], L = polyLen(s);
+  for (let d = 14; d < L - 6; d += 16) { const p = pointAt(s, d); arrowHead(p.x, p.y, p.a, 2.6 * u, '#7A5CFF'); }
+  cur.strokes.map((st, i) => i).sort((a, b) => (a === active) - (b === active)).forEach(i => { // numbered start dots, current one on top
+    const st = cur.strokes[i]; if (done(checks[i])) return;
+    const [x, y] = toPx(st[0][0], st[0][1]), on = i === active, r = (on ? 5.6 : 4) * u;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = on ? '#2DB36C' : '#B9C5E2'; g.fill();
+    if (cur.strokes.length > 1) { g.fillStyle = '#fff'; g.font = `800 ${r * 1.25}px "Baloo 2", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, x, y + r * 0.08); }
+  });
+}
+function inkLine(a, b) {
+  const u = S / 100; k.lineCap = 'round'; k.lineJoin = 'round'; k.lineWidth = 6.5 * u; k.strokeStyle = b[3] || crayon;
+  const [x0, y0] = toPx(a[0], a[1]), [x1, y1] = toPx(b[0], b[1]);
+  k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1, y1); k.stroke();
+}
+function redrawInk() {
+  k.clearRect(0, 0, W, H);
+  for (let i = 0; i < inkPts.length; i++) { const p = inkPts[i]; inkLine(p[2] || i === 0 ? p : inkPts[i - 1], p); }
+}
+function hitTest(x, y) {
+  let changed = false;
+  checks.forEach(s => { const was = done(s); for (const c of s) if (!c.hit && Math.hypot(c.x - x, c.y - y) < 8) c.hit = true; if (!was && done(s)) changed = true; });
+  return changed;
+}
+
+/* pointer input: finger and S Pen both draw. While the pen is touching or hovering
+   (and for a moment after), palm touches are ignored. A new touch always takes over,
+   so a lost "finger up" can never freeze drawing. */
+let activeId = null, activeType = '', penAt = -1e9;
+const penNear = () => performance.now() - penAt < 600;
+iC.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (finished) return;
+  if (e.pointerType === 'pen') penAt = performance.now();
+  if (e.pointerType === 'touch' && penNear()) return;          // palm while writing with the pen
+  if (activeId !== null && activeType === 'pen' && e.pointerType === 'touch') return;
+  activeId = e.pointerId; activeType = e.pointerType;
+  try { iC.setPointerCapture(e.pointerId); } catch (err) {}
+  audio(); addPoint(e, true);
+}, { passive: false });
+iC.addEventListener('pointermove', e => {
+  if (e.pointerType === 'pen') penAt = performance.now();      // pen hovering counts too
+  if (e.pointerId !== activeId) return;
+  e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const ev of (evs.length ? evs : [e])) addPoint(ev, false);
+}, { passive: false });
+const end = e => { if (e.pointerId !== activeId) return; activeId = null; if (checks.length && checks.every(done) && !finished) celebrate(); };
+iC.addEventListener('pointerup', end); iC.addEventListener('pointercancel', end); iC.addEventListener('lostpointercapture', end);
+/* stop the browser from treating a finger drag as scroll, zoom or pull-to-refresh */
+for (const t of ['touchstart', 'touchmove']) stage.addEventListener(t, e => e.preventDefault(), { passive: false });
+function addPoint(e, isNew) {
+  const r = iC.getBoundingClientRect(); const [x, y] = toU(e.clientX - r.left, e.clientY - r.top);
+  const p = [x, y, isNew, crayon]; const prev = inkPts[inkPts.length - 1];
+  inkPts.push(p); inkLine(isNew || !prev ? p : prev, p);
+  if (hitTest(x, y)) { blip(); drawGuide(); }
+}
+function offRatio() {
+  const all = checks.flat(); let off = 0;
+  for (const p of inkPts) { let m = 1e9; for (const c of all) { const d = (c.x - p[0]) ** 2 + (c.y - p[1]) ** 2; if (d < m) m = d; } if (m > 15 * 15) off++; }
+  return inkPts.length ? off / inkPts.length : 0;
+}
+function celebrate() {
+  finished = true; drawGuide();
+  const off = offRatio(), n = off < 0.15 ? 3 : off < 0.35 ? 2 : 1;
+  saveStars(cur.id, n);
+  const words = n === 3 ? ['Amazing!', 'Wonderful!', 'Super star!'] : n === 2 ? ['Great job!', 'Well done!'] : ['Good try!', 'Nice work!'];
+  const w = words[Math.floor(Math.random() * words.length)];
+  $('doneText').textContent = w;
+  $('bigStars').innerHTML = STAR_SVG('#FFC83D', '#E0A100').repeat(n) + STAR_SVG('#E6ECF8').repeat(3 - n);
+  setTimeout(() => { $('done').hidden = false; fanfare(); say(w + ' You traced ' + cur.say + '.' + (n === 1 ? ' Next time, try to stay on the dotted line.' : '')); confetti(); }, 350);
+}
+function clearTrace() { fxRun++; fx.clearRect(0, 0, W, H); checks.forEach(s => s.forEach(c => c.hit = false)); inkPts = []; finished = false; $('done').hidden = true; k.clearRect(0, 0, W, H); drawGuide(); }
+$('clearBtn').onclick = clearTrace;
+$('againBtn').onclick = () => { clearTrace(); say('Trace ' + cur.say + ' again!'); };
+$('nextBtn').onclick = $('nextBtn2').onclick = () => openItem(curCat, curIdx + 1);
+$('prevBtn').onclick = () => openItem(curCat, curIdx - 1);
+$('sayBtn').onclick = () => say('Trace ' + cur.say + '!');
+
+/* little star confetti */
+function confetti() { confettiOn(fx, W, H); }
+function confettiOn(fx, W, H) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = ['#FFC83D', '#FF5D73', '#2F9BFF', '#2DB36C', '#7A5CFF'];
+  const bits = Array.from({ length: 70 }, () => ({ x: W / 2, y: H / 2, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4, r: 6 + Math.random() * 8, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const run = ++fxRun, t0 = performance.now();
+  (function frame(t) {
+    fx.clearRect(0, 0, W, H);
+    for (const b of bits) {
+      b.vy += 0.45; b.x += b.vx; b.y += b.vy; b.rot += b.vr;
+      fx.save(); fx.translate(b.x, b.y); fx.rotate(b.rot); fx.fillStyle = b.c; fx.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? b.r * 0.45 : b.r, a = -Math.PI / 2 + i * Math.PI / 5; fx.lineTo(r * Math.cos(a), r * Math.sin(a)); }
+      fx.closePath(); fx.fill(); fx.restore();
+    }
+    if (run !== fxRun) return;
+    if (t - t0 < 2200) requestAnimationFrame(frame); else fx.clearRect(0, 0, W, H);
+  })(t0);
+}
+
+/* ================= Colouring ================= */
+const N = 1000, LW = 12, INK = '#1E2440';
+/* drawing helpers for the line art, all in a 1000 x 1000 box */
+const E = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); };
+const C = (c, x, y, r) => E(c, x, y, r, r);
+const Rr = (c, x, y, w, h, r = 0) => { c.beginPath(); if (c.roundRect && r) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const Pl = (c, pts, close = true) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); };
+const Star = (c, x, y, R, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; c.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } c.closePath(); };
+function solid(c) { c.save(); c.globalCompositeOperation = 'destination-out'; c.fill(); c.restore(); c.stroke(); } // sits on top of what is behind it
+const line = c => c.stroke();
+const dot = c => c.fill();
+function cloud(c, circles) { // one outline around overlapping circles
+  c.save(); c.lineWidth = LW * 2; circles.forEach(([x, y, r]) => { C(c, x, y, r); c.stroke(); });
+  c.globalCompositeOperation = 'destination-out'; circles.forEach(([x, y, r]) => { C(c, x, y, r); c.fill(); }); c.restore();
+}
+function eyes(c, pts, r = 30) { for (const [x, y] of pts) { E(c, x, y, r, r * 1.12); solid(c); E(c, x + r * 0.25, y + r * 0.2, r * 0.42, r * 0.48); dot(c); } }
+
+const PICS = [
+  { id: 'pup', name: 'rescue pup', draw: c => {
+    E(c, 268, 520, 78, 165, 0.35); solid(c); E(c, 732, 520, 78, 165, -0.35); solid(c);
+    E(c, 500, 545, 240, 220); solid(c);
+    Rr(c, 375, 735, 250, 40, 20); solid(c); C(c, 500, 815, 48); solid(c); Star(c, 500, 815, 26, 11); solid(c);
+    c.beginPath(); c.moveTo(285, 445); c.bezierCurveTo(290, 190, 710, 190, 715, 445); c.closePath(); solid(c);
+    Rr(c, 262, 425, 476, 42, 21); solid(c);
+    C(c, 500, 330, 50); solid(c); Star(c, 500, 332, 32, 14); solid(c);
+    E(c, 500, 635, 128, 92); solid(c);
+    E(c, 500, 588, 44, 30); dot(c);
+    c.beginPath(); c.moveTo(500, 615); c.lineTo(500, 650); c.moveTo(448, 655); c.quadraticCurveTo(500, 705, 552, 655); line(c);
+    eyes(c, [[410, 520], [590, 520]]);
+  } },
+  { id: 'truck', name: 'fire truck', draw: c => {
+    c.beginPath(); c.moveTo(40, 840); c.lineTo(960, 840); line(c);
+    Rr(c, 140, 360, 480, 46, 10); solid(c);
+    Rr(c, 120, 430, 540, 270, 20); solid(c);
+    for (let x = 200; x < 600; x += 60) { c.beginPath(); c.moveTo(x, 360); c.lineTo(x, 406); line(c); }
+    Rr(c, 700, 425, 70, 60, 14); solid(c);
+    Pl(c, [[660, 700], [660, 480], [800, 480], [890, 590], [890, 700]]); solid(c);
+    Pl(c, [[690, 510], [790, 510], [850, 590], [690, 590]]); solid(c);
+    for (const x of [175, 335, 495]) { Rr(c, x, 460, 120, 75, 12); solid(c); }
+    Rr(c, 120, 565, 540, 50); solid(c);
+    for (const x of [300, 760]) { C(c, x, 725, 88); solid(c); C(c, x, 725, 32); solid(c); }
+  } },
+  { id: 'pig', name: 'muddy pig', draw: c => {
+    E(c, 500, 830, 410, 95); solid(c);
+    for (const x of [330, 425, 560, 655]) { Rr(c, x - 30, 600, 60, 200, 24); solid(c); }
+    E(c, 470, 560, 260, 175); solid(c);
+    c.beginPath(); c.moveTo(214, 525); c.bezierCurveTo(150, 505, 160, 420, 205, 440); c.bezierCurveTo(240, 455, 210, 500, 185, 482); line(c);
+    Pl(c, [[690, 370], [680, 250], [780, 335]]); solid(c);
+    C(c, 760, 475, 135); solid(c);
+    E(c, 885, 505, 48, 62); solid(c); E(c, 870, 505, 9, 15); dot(c); E(c, 900, 505, 9, 15); dot(c);
+    E(c, 745, 430, 17, 20); dot(c);
+    C(c, 700, 525, 32); solid(c);
+    c.beginPath(); c.moveTo(765, 560); c.quadraticCurveTo(805, 595, 840, 565); line(c);
+  } },
+  { id: 'dog', name: 'playful dog', draw: c => {
+    c.beginPath(); c.moveTo(655, 740); c.bezierCurveTo(770, 720, 790, 610, 745, 570); line(c);
+    E(c, 480, 660, 190, 210); solid(c);
+    E(c, 560, 590, 48, 36); solid(c);
+    E(c, 480, 720, 92, 115); solid(c);
+    Rr(c, 385, 750, 72, 140, 32); solid(c); Rr(c, 503, 750, 72, 140, 32); solid(c);
+    E(c, 320, 365, 62, 135, 0.25); solid(c); E(c, 640, 365, 62, 135, -0.25); solid(c);
+    C(c, 480, 340, 150); solid(c);
+    E(c, 480, 415, 82, 56); solid(c); E(c, 480, 388, 30, 21); dot(c);
+    c.beginPath(); c.moveTo(480, 408); c.lineTo(480, 432); c.moveTo(450, 438); c.quadraticCurveTo(480, 460, 510, 438); line(c);
+    eyes(c, [[425, 318], [535, 318]], 24);
+    C(c, 800, 815, 88); solid(c);
+    c.save(); C(c, 800, 815, 88); c.clip(); c.beginPath(); c.moveTo(700, 790); c.quadraticCurveTo(800, 870, 900, 790); line(c); c.restore();
+  } },
+  { id: 'bread', name: 'bread hero', draw: c => {
+    Pl(c, [[360, 430], [640, 430], [790, 890]], false); c.quadraticCurveTo(500, 830, 210, 890); c.closePath(); solid(c);
+    E(c, 292, 400, 46, 80, -0.6); solid(c); E(c, 708, 400, 46, 80, 0.6); solid(c);
+    Rr(c, 420, 770, 62, 110, 22); solid(c); Rr(c, 518, 770, 62, 110, 22); solid(c);
+    Rr(c, 400, 850, 92, 46, 22); solid(c); Rr(c, 508, 850, 92, 46, 22); solid(c);
+    c.beginPath(); c.moveTo(320, 800); c.lineTo(320, 420); c.bezierCurveTo(320, 250, 430, 230, 500, 290); c.bezierCurveTo(570, 230, 680, 250, 680, 420); c.lineTo(680, 800); c.quadraticCurveTo(500, 835, 320, 800); c.closePath(); solid(c);
+    c.beginPath(); c.moveTo(395, 335); c.lineTo(435, 305); c.moveTo(565, 305); c.lineTo(605, 335); line(c);
+    eyes(c, [[430, 480], [570, 480]], 26);
+    C(c, 385, 555, 28); solid(c); C(c, 615, 555, 28); solid(c);
+    c.beginPath(); c.moveTo(440, 560); c.quadraticCurveTo(500, 615, 560, 560); line(c);
+    Star(c, 500, 695, 62, 27); solid(c);
+  } },
+  { id: 'house', name: 'little house', draw: c => {
+    c.beginPath(); c.moveTo(0, 820); c.quadraticCurveTo(500, 700, 1000, 820); line(c);
+    C(c, 820, 170, 80); solid(c);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.beginPath(); c.moveTo(820 + 105 * Math.cos(a), 170 + 105 * Math.sin(a)); c.lineTo(820 + 140 * Math.cos(a), 170 + 140 * Math.sin(a)); line(c); }
+    cloud(c, [[170, 190, 60], [245, 155, 75], [320, 195, 55]]);
+    Rr(c, 560, 290, 60, 130); solid(c);
+    Rr(c, 260, 470, 380, 330); solid(c);
+    Pl(c, [[215, 480], [450, 265], [685, 480]]); solid(c);
+    Rr(c, 400, 620, 100, 180, 14); solid(c); C(c, 480, 715, 9); dot(c);
+    for (const x of [290, 520]) { Rr(c, x, 530, 90, 80, 8); solid(c); c.beginPath(); c.moveTo(x + 45, 530); c.lineTo(x + 45, 610); c.moveTo(x, 570); c.lineTo(x + 90, 570); line(c); }
+    Rr(c, 775, 560, 50, 210); solid(c);
+    cloud(c, [[800, 490, 90], [735, 560, 68], [865, 560, 68]]);
+  } },
+  { id: 'fish', name: 'happy fish', draw: c => {
+    for (const [x, y, r] of [[170, 300, 26], [125, 215, 18], [175, 150, 13]]) { C(c, x, y, r); solid(c); }
+    Pl(c, [[700, 500], [905, 345], [870, 500], [905, 655]]); solid(c);
+    Pl(c, [[370, 355], [480, 245], [610, 350]]); solid(c);
+    E(c, 470, 500, 280, 170); solid(c);
+    c.save(); E(c, 470, 500, 280, 170); c.clip();
+    c.beginPath(); c.moveTo(440, 300); c.quadraticCurveTo(490, 500, 440, 700); c.moveTo(570, 300); c.quadraticCurveTo(620, 500, 570, 700); line(c);
+    c.beginPath(); c.moveTo(355, 380); c.quadraticCurveTo(395, 500, 355, 620); line(c); c.restore();
+    E(c, 500, 575, 62, 30, 0.4); solid(c);
+    eyes(c, [[285, 460]], 34);
+    c.beginPath(); c.moveTo(212, 535); c.quadraticCurveTo(240, 560, 270, 545); line(c);
+  } },
+  { id: 'butterfly', name: 'butterfly', draw: c => {
+    E(c, 330, 380, 175, 140, -0.5); solid(c); E(c, 670, 380, 175, 140, 0.5); solid(c);
+    E(c, 365, 650, 125, 110, 0.4); solid(c); E(c, 635, 650, 125, 110, -0.4); solid(c);
+    for (const [x, y, r] of [[290, 360, 48], [710, 360, 48], [370, 655, 38], [630, 655, 38], [395, 280, 22], [605, 280, 22]]) { C(c, x, y, r); solid(c); }
+    c.beginPath(); c.moveTo(482, 220); c.lineTo(420, 115); c.moveTo(518, 220); c.lineTo(580, 115); line(c);
+    C(c, 414, 105, 20); solid(c); C(c, 586, 105, 20); solid(c);
+    E(c, 500, 525, 42, 235); solid(c);
+    C(c, 500, 262, 52); solid(c);
+    E(c, 482, 255, 7, 9); dot(c); E(c, 518, 255, 7, 9); dot(c);
+    c.beginPath(); c.moveTo(482, 280); c.quadraticCurveTo(500, 295, 518, 280); line(c);
+  } },
+  { id: 'car', name: 'zoomy car', draw: c => {
+    c.beginPath(); c.moveTo(40, 840); c.lineTo(960, 840); line(c);
+    c.beginPath(); c.moveTo(110, 720); c.lineTo(110, 565); c.quadraticCurveTo(110, 522, 160, 517); c.lineTo(300, 505); c.lineTo(390, 380); c.lineTo(640, 380); c.lineTo(740, 505); c.lineTo(860, 520); c.quadraticCurveTo(900, 530, 900, 580); c.lineTo(900, 720); c.closePath(); solid(c);
+    Pl(c, [[330, 505], [405, 415], [505, 415], [505, 505]]); solid(c);
+    Pl(c, [[535, 505], [535, 415], [625, 415], [695, 505]]); solid(c);
+    c.beginPath(); c.moveTo(520, 505); c.lineTo(520, 720); line(c);
+    Rr(c, 435, 560, 55, 16, 8); solid(c);
+    E(c, 868, 585, 22, 30); solid(c); Rr(c, 112, 575, 32, 42, 6); solid(c);
+    for (const x of [280, 730]) { C(c, x, 730, 86); solid(c); C(c, x, 730, 30); solid(c); }
+  } },
+  { id: 'rainbow', name: 'rainbow', draw: c => {
+    for (const r of [400, 340, 280, 220, 160]) { c.beginPath(); c.arc(500, 760, r, Math.PI, 0); line(c); }
+    c.beginPath(); c.moveTo(100, 760); c.lineTo(900, 760); line(c);
+    cloud(c, [[95, 790, 72], [170, 755, 82], [245, 800, 62]]);
+    cloud(c, [[905, 790, 72], [830, 755, 82], [755, 800, 62]]);
+    C(c, 830, 170, 70); solid(c);
+    for (const [x, y] of [[160, 200], [300, 110], [600, 120]]) { Star(c, x, y, 34, 15); solid(c); }
+  } },
+];
+function drawLines(c, pic) { c.clearRect(0, 0, N, N); c.save(); c.lineWidth = LW; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = INK; pic.draw(c); c.restore(); }
+
+/* saved colouring, per picture (this tablet only) */
+const colKey = id => 'lps-col-' + id;
+const loadCol = id => { try { return localStorage.getItem(colKey(id)); } catch (e) { return null; } };
+const storeCol = (id, url) => { try { localStorage.setItem(colKey(id), url); } catch (e) {} };
+const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+
+const lineCache = {};
+function lineCanvas(pic) {
+  if (!lineCache[pic.id]) { const cv = document.createElement('canvas'); cv.width = cv.height = N; drawLines(cv.getContext('2d'), pic); lineCache[pic.id] = cv; }
+  return lineCache[pic.id];
+}
+async function thumb(pic) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 300; const t = cv.getContext('2d');
+  t.fillStyle = '#fff'; t.fillRect(0, 0, 300, 300);
+  const saved = loadCol(pic.id); if (saved) { const im = await loadImg(saved); if (im) t.drawImage(im, 0, 0, 300, 300); }
+  t.drawImage(lineCanvas(pic), 0, 0, 300, 300);
+  return cv.toDataURL('image/png');
+}
+async function renderCGrid() {
+  const gEl = $('cgrid'); gEl.innerHTML = '';
+  for (const pic of PICS) {
+    const b = document.createElement('button'); b.className = 'item'; b.setAttribute('aria-label', 'Colour the ' + pic.name);
+    b.innerHTML = `<img alt=""><span class="name">${pic.name[0].toUpperCase() + pic.name.slice(1)}</span>`;
+    b.onclick = () => openPic(pic); gEl.appendChild(b);
+    thumb(pic).then(u => { b.querySelector('img').src = u; });
+  }
+}
+
+const PALETTE = ['#FF4D4D', '#FF9F1C', '#FFE14D', '#8BE06A', '#2DB36C', '#7FD3FF', '#2F7BFF', '#23305E', '#8A5CFF', '#FF8FC7', '#FFC9A3', '#A0673A', '#E8C38E', '#A7AEC2', '#1E2440', '#FFFFFF'];
+let paint = PALETTE[0], tool = 'fill';
+PALETTE.forEach((col, i) => {
+  const b = document.createElement('button'); b.className = 'swatch'; b.style.background = col; b.setAttribute('aria-label', 'Colour ' + (i + 1)); b.setAttribute('aria-pressed', i === 0);
+  b.onclick = () => { paint = col; document.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('palette').appendChild(b);
+});
+const setTool = t => { tool = t; $('toolFill').setAttribute('aria-pressed', t === 'fill'); $('toolBrush').setAttribute('aria-pressed', t === 'brush'); };
+$('toolFill').onclick = () => setTool('fill');
+$('toolBrush').onclick = () => setTool('brush');
+
+const pC = $('cPaint'), lC = $('cLines'), pc = pC.getContext('2d'), lc = lC.getContext('2d');
+let curPic = null, wall = null, undo = [];
+function snapshot() { undo.push(pc.getImageData(0, 0, N, N)); if (undo.length > 12) undo.shift(); }
+$('toolUndo').onclick = () => { const s = undo.pop(); if (s) pc.putImageData(s, 0, 0); };
+$('toolClear').onclick = () => { snapshot(); pc.clearRect(0, 0, N, N); };
+
+async function openPic(pic) {
+  curPic = pic; undo = []; audio();
+  $('cName').textContent = pic.name;
+  drawLines(lc, pic);
+  const d = lc.getImageData(0, 0, N, N).data; wall = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) wall[i] = d[i * 4 + 3] > 70 ? 1 : 0;
+  pc.clearRect(0, 0, N, N);
+  const saved = loadCol(pic.id); if (saved) { const im = await loadImg(saved); if (im && curPic === pic) pc.drawImage(im, 0, 0); }
+  show('colour'); sizePaper(); say('Colour the ' + pic.name + '!');
+}
+function savePic() { if (curPic) storeCol(curPic.id, pC.toDataURL('image/png')); }
+$('cpickBack').onclick = () => show('home');
+$('colourBack').onclick = () => { savePic(); renderCGrid(); show('cpick'); };
+$('cSay').onclick = () => curPic && say('Colour the ' + curPic.name + '!');
+$('toolDone').onclick = () => {
+  savePic(); fanfare();
+  const w = ['What a beautiful picture!', 'I love your colours!', 'Wow, so pretty!'][Math.floor(Math.random() * 3)];
+  say(w); const r = $('cstage').getBoundingClientRect(); confettiOn(cfx, r.width, r.height);
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('colour').hidden) savePic(); });
+
+const cFxC = $('cFx'), cfx = cFxC.getContext('2d');
+function sizePaper() {
+  const r = $('cstage').getBoundingClientRect(); if (!r.width) return;
+  const s = Math.floor(Math.min(r.width, r.height)); $('paper').style.width = $('paper').style.height = s + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2); cFxC.width = Math.round(r.width * dpr); cFxC.height = Math.round(r.height * dpr); cfx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+new ResizeObserver(() => { if (!$('colour').hidden) sizePaper(); }).observe($('cstage'));
+
+/* tap-to-fill: fills the whole area enclosed by the black lines */
+function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function floodFill(x, y, hex) {
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= N || y >= N) return;
+  let start = y * N + x;
+  if (wall[start]) { // tapped right on a line: use the nearest open spot
+    let best = -1, bd = 1e9;
+    for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const j = yy * N + xx, dd = dx * dx + dy * dy; if (!wall[j] && dd < bd) { bd = dd; best = j; } }
+    if (best < 0) return; start = best;
+  }
+  const reg = new Uint8Array(N * N), st = [start];
+  while (st.length) {
+    const i = st.pop(); if (reg[i] || wall[i]) continue;
+    const row = i - i % N; let l = i, r = i;
+    while (l > row && !wall[l - 1] && !reg[l - 1]) l--;
+    while (r < row + N - 1 && !wall[r + 1] && !reg[r + 1]) r++;
+    for (let j = l; j <= r; j++) {
+      reg[j] = 1;
+      if (j >= N && !reg[j - N] && !wall[j - N]) st.push(j - N);
+      if (j < N * N - N && !reg[j + N] && !wall[j + N]) st.push(j + N);
+    }
+  }
+  for (let pass = 2; pass <= 4; pass++) { // creep a little under the lines so no white edge is left
+    for (let i = 0; i < N * N; i++) {
+      if (reg[i] || !wall[i]) continue; const xi = i % N, p = pass - 1;
+      if ((xi > 0 && reg[i - 1] === p) || (xi < N - 1 && reg[i + 1] === p) || (i >= N && reg[i - N] === p) || (i < N * N - N && reg[i + N] === p)) reg[i] = pass;
+    }
+  }
+  snapshot();
+  const img = pc.getImageData(0, 0, N, N), d = img.data, [R, G, B] = hexRGB(hex);
+  for (let i = 0; i < N * N; i++) if (reg[i]) { const o = i * 4; d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255; }
+  pc.putImageData(img, 0, 0); blip();
+}
+
+/* finger and pen input on the picture, same palm rules as tracing */
+let cActive = null, cType = '', cPenAt = -1e9, cLast = null;
+const toPaper = e => { const r = pC.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
+function brushTo(p) {
+  pc.lineCap = 'round'; pc.lineJoin = 'round'; pc.lineWidth = 34; pc.strokeStyle = paint;
+  pc.beginPath(); pc.moveTo(cLast[0], cLast[1]); pc.lineTo(p[0], p[1]); pc.stroke(); cLast = p;
+}
+pC.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.pointerType === 'pen') cPenAt = performance.now();
+  if (e.pointerType === 'touch' && performance.now() - cPenAt < 600) return;
+  if (cActive !== null && cType === 'pen' && e.pointerType === 'touch') return;
+  const p = toPaper(e);
+  if (tool === 'fill') { floodFill(p[0], p[1], paint); return; }
+  cActive = e.pointerId; cType = e.pointerType; try { pC.setPointerCapture(e.pointerId); } catch (err) {}
+  snapshot(); cLast = p; brushTo(p);
+}, { passive: false });
+pC.addEventListener('pointermove', e => {
+  if (e.pointerType === 'pen') cPenAt = performance.now();
+  if (e.pointerId !== cActive) return; e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const ev of (evs.length ? evs : [e])) brushTo(toPaper(ev));
+}, { passive: false });
+const cEnd = e => { if (e.pointerId === cActive) cActive = null; };
+pC.addEventListener('pointerup', cEnd); pC.addEventListener('pointercancel', cEnd); pC.addEventListener('lostpointercapture', cEnd);
+for (const t of ['touchstart', 'touchmove']) $('paper').addEventListener(t, e => e.preventDefault(), { passive: false });
+
+$('goColour').onclick = () => { audio(); renderCGrid(); show('cpick'); say('Pick a picture to colour!'); };
+
+document.fonts && document.fonts.ready.then(() => { if (!$('trace').hidden) drawGuide(); });
+})();
+</script>
+
+</body>
+</html>

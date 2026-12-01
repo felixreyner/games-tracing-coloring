@@ -1,0 +1,7 @@
+services:
+  game:
+    build: .
+    container_name: games-tracing-coloring
+    ports:
+      - "7000:7000"
+    restart: unless-stopped
