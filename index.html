@@ -527,7 +527,7 @@ iC.addEventListener('pointermove', e => {
 const end = e => { if (e.pointerId !== activeId) return; activeId = null; if (checks.length && checks.every(done) && !finished) celebrate(); };
 iC.addEventListener('pointerup', end); iC.addEventListener('pointercancel', end); iC.addEventListener('lostpointercapture', end);
 /* stop the browser from treating a finger drag as scroll, zoom or pull-to-refresh */
-for (const t of ['touchstart', 'touchmove']) stage.addEventListener(t, e => e.preventDefault(), { passive: false });
+for (const t of ['touchstart', 'touchmove']) iC.addEventListener(t, e => e.preventDefault(), { passive: false }); // only the drawing surface, so buttons on top still get taps (iOS Safari drops clicks after a blocked touchstart)
 function addPoint(e, isNew) {
   const r = iC.getBoundingClientRect(); const [x, y] = toU(e.clientX - r.left, e.clientY - r.top);
   const p = [x, y, isNew, crayon]; const prev = inkPts[inkPts.length - 1];
@@ -849,7 +849,7 @@ pC.addEventListener('pointermove', e => {
 }, { passive: false });
 const cEnd = e => { if (e.pointerId === cActive) cActive = null; };
 pC.addEventListener('pointerup', cEnd); pC.addEventListener('pointercancel', cEnd); pC.addEventListener('lostpointercapture', cEnd);
-for (const t of ['touchstart', 'touchmove']) $('paper').addEventListener(t, e => e.preventDefault(), { passive: false });
+for (const t of ['touchstart', 'touchmove']) pC.addEventListener(t, e => e.preventDefault(), { passive: false });
 
 $('goColour').onclick = () => { audio(); renderCGrid(); show('cpick'); say('Pick a picture to colour!'); };
 
